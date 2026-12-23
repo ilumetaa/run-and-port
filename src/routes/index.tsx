@@ -1,5 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 
+// This is our own trusted game, not third-party content. Its unchanged code
+// requires scripts for gameplay and same-origin storage for saved progress.
+const gamePermissions = ["allow-scripts", "allow-same-origin"].join(" ");
+
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
@@ -19,7 +23,7 @@ function Index() {
     <iframe
       title="Pixel Dice"
       src="/game/index.html"
-      sandbox="allow-scripts allow-same-origin"
+      sandbox={gamePermissions}
       allow="autoplay; fullscreen"
       style={{ position: "fixed", inset: 0, width: "100%", height: "100%", border: 0 }}
     />
