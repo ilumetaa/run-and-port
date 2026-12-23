@@ -1,0 +1,32 @@
+{
+  "capabilities": [
+    {
+      "capability": "code",
+      "source": "React/Vite/Three.js archive",
+      "outcome": "Preserve source byte-for-byte; host compiled game",
+      "status": "verified",
+      "next_action": "None; 38 original files match source fingerprints"
+    },
+    {
+      "capability": "records",
+      "source": "Browser-local save",
+      "outcome": "Preserve existing local save behavior",
+      "status": "verified",
+      "next_action": "None; a roll saved progress and reload restored it"
+    },
+    {
+      "capability": "external providers",
+      "source": "No network or service call sites found",
+      "outcome": "Not applicable",
+      "status": "not_applicable",
+      "next_action": "None"
+    },
+    {
+      "capability": "verification",
+      "source": "Uploaded game",
+      "outcome": "Check rendering and roll controls",
+      "status": "verified",
+      "next_action": "User should check sound and smoothness on their device; no sandbox speakers or real GPU"
+    }
+  ]
+}

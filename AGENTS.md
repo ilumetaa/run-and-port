@@ -29,6 +29,12 @@ use the editor.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
 
+## Imported game
+
+- Keep `imported-game/` source byte-for-byte identical to the uploaded game. Hosting changes belong in the TanStack shell or `scripts/`; why: the user requires no changes to the game code.
+- Compile the original Vite app with `bun run build:game` into `public/game/`, and display it in a full-window same-origin iframe; why: preserve its styling, startup, and browser-local saves independently of the hosting shell.
+- The game is built on three.js with the `3d-game` skill. Before any change to the game, its rendering or its performance, small fixes included, read that skill when it is in your skill list. Why: flicker, freezes and lag in a three.js scene have causes that the obvious fix misses.
+
 ## Linting
 
 The `lint` script runs Oxlint with the rules in `oxlint.config.ts`.

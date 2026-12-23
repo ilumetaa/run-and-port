@@ -1,0 +1,831 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: "Jersey 10";
+  src: url("@fontsource/jersey-10/files/jersey-10-latin-400-normal.woff2") format("woff2");
+  font-display: block;
+}
+
+@font-face {
+  font-family: "Jersey 15";
+  src: url("@fontsource/jersey-15/files/jersey-15-latin-400-normal.woff2") format("woff2");
+  font-display: block;
+}
+
+/* How far a slab stands off the page. Registered so that it can be animated: the slab, its
+   side and its outline all follow from it, and so all move together. */
+@property --lift {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+:root {
+  /* One art pixel. The table sets the exact value, so the interface shares its grid. */
+  --px: 3px;
+
+  /* All sampled from the bone die, its red pip and its shadow. */
+  --ink: #2b1d2e;
+  --soft: #6b5c70;
+  --shade: #f3f1f6;
+  --haze: #d7d2e1;
+  --dusk: #c1bad0;
+  --bone-light: #fffbea;
+  --bone: #f3e7c3;
+  --bone-mid: #e2cea2;
+  --bone-side: #c2a483;
+  --red: #cc2e32;
+  --red-dark: #76121f;
+  --glass-soft: #c3b6c8;
+
+  /* Sizes at which both typefaces land on whole pixels. */
+  --type-small: 18.667px;
+  --type-medium: 27px;
+  --type-large: calc(var(--px) * 18.667);
+  --display: "Jersey 10", ui-sans-serif, sans-serif;
+  --body: "Jersey 15", ui-sans-serif, sans-serif;
+
+  --pad: calc(var(--px) * 6);
+  --spring: linear(
+    0, 0.06, 0.198, 0.379, 0.571, 0.753, 0.908, 1.029, 1.113, 1.162, 1.18, 1.176, 1.154, 1.123, 1.089, 1.055, 1.025,
+    1.001, 0.984, 0.973, 0.968, 0.968, 0.971, 0.976, 0.982, 0.988, 0.994, 0.999, 1
+  );
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: #fff;
+  color: var(--ink);
+  font: var(--type-small) / 21px var(--display);
+  -webkit-font-smoothing: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  touch-action: manipulation;
+}
+
+canvas {
+  max-width: none;
+  image-rendering: crisp-edges;
+  image-rendering: pixelated;
+}
+
+:focus-visible {
+  outline: var(--px) solid var(--ink);
+  outline-offset: var(--px);
+}
+
+/* ── Layout ─────────────────────────────────────────────────────────── */
+
+.game {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr) calc(var(--px) * 125);
+}
+
+.stage {
+  position: relative;
+  overflow: hidden;
+}
+
+.failed {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 32px;
+  text-align: center;
+}
+
+.dice-canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  touch-action: none;
+  outline: none;
+}
+
+/* The table's raised edge: a strip of bone between the dice and the panel. */
+.panel {
+  position: relative;
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  padding-left: calc(var(--px) * 5);
+  background:
+    linear-gradient(
+        to right,
+        var(--ink) 0 var(--px),
+        var(--bone-light) 0 calc(var(--px) * 2),
+        var(--bone) 0 calc(var(--px) * 3),
+        var(--bone-side) 0 calc(var(--px) * 4),
+        var(--ink) 0
+      )
+      0 0 / calc(var(--px) * 5) 100% no-repeat,
+    var(--shade);
+}
+
+.console {
+  display: grid;
+  gap: calc(var(--px) * 4);
+  padding: calc(var(--px) * 6) var(--pad) calc(var(--px) * 3);
+}
+
+.actions {
+  display: flex;
+  gap: calc(var(--px) * 4);
+}
+
+/* Pips and scraps in flight, above everything and in nobody's way. */
+.sky {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.flight,
+.scrap {
+  position: absolute;
+  top: calc(var(--px) * -1);
+  left: calc(var(--px) * -1);
+  width: calc(var(--px) * 2);
+  height: calc(var(--px) * 2);
+}
+
+.flight {
+  box-shadow:
+    0 calc(var(--px) * -1) 0 var(--ink),
+    0 var(--px) 0 var(--ink),
+    calc(var(--px) * -1) 0 0 var(--ink),
+    var(--px) 0 0 var(--ink);
+}
+
+/* ── Score ──────────────────────────────────────────────────────────── */
+
+.score {
+  position: relative;
+  min-height: calc(var(--px) * 43);
+  padding: calc(var(--px) * 4) calc(var(--px) * 5) 0;
+  color: var(--bone-light);
+}
+
+.score-glass {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.score-line {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  white-space: nowrap;
+}
+
+/* Line boxes as tall as the type, so big digits can't reach into the line below. */
+.score-number {
+  display: inline-block;
+  font: var(--type-large) / var(--type-large) var(--display);
+}
+
+.score-unit {
+  color: var(--glass-soft);
+  font: var(--type-medium) / 1 var(--body);
+}
+
+.score-message {
+  position: relative;
+  margin-top: calc(var(--px) * 2);
+  padding-right: 8px;
+  color: var(--glass-soft);
+  text-wrap: pretty;
+}
+
+.score-message strong {
+  color: var(--bone-light);
+  font-weight: 400;
+}
+
+.score-message[data-rare],
+.score-message[data-rare] strong {
+  color: #f4bf3c;
+}
+
+.score-sound {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  cursor: pointer;
+  color: var(--glass-soft);
+}
+
+.score-sound:hover {
+  color: var(--bone-light);
+}
+
+.score-sound:focus-visible {
+  outline-color: var(--bone-light);
+  outline-offset: calc(var(--px) * -2);
+}
+
+/* ── Roll ───────────────────────────────────────────────────────────── */
+
+/* The button itself never moves, so it can't slip out from under the pointer. */
+.roll {
+  position: relative;
+  display: block;
+  min-width: 0;
+  height: calc(var(--px) * 30);
+  flex: 1;
+  cursor: pointer;
+  container-type: inline-size;
+  text-align: left;
+}
+
+.roll-base,
+.roll-surface,
+.roll-die {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+
+.roll-cap {
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(var(--px) * 24);
+  pointer-events: none;
+  transform-origin: 50% 100%;
+  will-change: transform;
+}
+
+.roll-die {
+  will-change: transform;
+}
+
+.roll-text {
+  position: absolute;
+  top: calc(var(--px) * 4);
+  left: calc(var(--px) * 32);
+  display: grid;
+  gap: calc(var(--px) * 1);
+  color: var(--bone-light);
+}
+
+.roll-word {
+  display: flex;
+  font: var(--type-large) / var(--type-large) var(--display);
+  text-shadow: 0 var(--px) 0 var(--red-dark);
+}
+
+.roll-caption {
+  font: var(--type-small) / 18px var(--display);
+  white-space: nowrap;
+  animation: caption 260ms var(--spring);
+}
+
+@keyframes caption {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.roll-key {
+  position: absolute;
+  top: calc(var(--px) * 9);
+  right: calc(var(--px) * 7);
+  display: none;
+  padding: 0 6px 1px;
+  color: var(--bone-light);
+  font: var(--type-small) / 20px var(--display);
+  box-shadow:
+    0 -2px 0 var(--red-dark),
+    0 4px 0 var(--red-dark),
+    -2px 0 0 var(--red-dark),
+    2px 0 0 var(--red-dark);
+}
+
+@container (min-width: 270px) {
+  @media (hover: hover) and (pointer: fine) {
+    .roll-key {
+      display: block;
+    }
+  }
+}
+
+/* ── Slabs: smaller things to press, cut from the same bone as the dice ── */
+
+.switch-cap,
+.tag[data-state="ready"],
+.keys dt {
+  background: var(--bone);
+  transform: translateY(calc(var(--lift) * -1));
+  box-shadow:
+    inset 0 var(--px) 0 var(--bone-light),
+    inset 0 calc(var(--px) * -1) 0 var(--bone-mid),
+    0 calc(var(--lift) + var(--px)) 0 var(--bone-side),
+    0 calc(var(--px) * -1) 0 var(--ink),
+    calc(var(--px) * -1) 0 0 var(--ink),
+    var(--px) 0 0 var(--ink),
+    calc(var(--px) * -1) calc(var(--lift) + var(--px)) 0 var(--ink),
+    var(--px) calc(var(--lift) + var(--px)) 0 var(--ink),
+    0 calc(var(--lift) + var(--px) * 2) 0 var(--ink);
+}
+
+.switch {
+  --lift: calc(var(--px) * 4);
+  position: relative;
+  width: calc(var(--px) * 27);
+  height: calc(var(--px) * 30);
+  flex: none;
+  cursor: pointer;
+  transition: --lift 420ms var(--spring);
+}
+
+.switch:hover {
+  --lift: calc(var(--px) * 4.6);
+}
+
+.switch[aria-pressed="true"] {
+  --lift: calc(var(--px) * 1);
+}
+
+.switch:active {
+  --lift: 0px;
+  transition: --lift 70ms ease-out;
+}
+
+.switch-cap {
+  position: absolute;
+  inset: calc(var(--px) * 5) var(--px) calc(var(--px) * 2);
+  display: grid;
+  place-content: center;
+  justify-items: center;
+}
+
+.switch-lamp {
+  width: calc(var(--px) * 5);
+  height: calc(var(--px) * 3);
+  margin-bottom: calc(var(--px) * 1);
+  background: var(--red-dark);
+  box-shadow:
+    inset var(--px) var(--px) 0 #4b0b1b,
+    0 calc(var(--px) * -1) 0 var(--ink),
+    0 var(--px) 0 var(--ink),
+    calc(var(--px) * -1) 0 0 var(--ink),
+    var(--px) 0 0 var(--ink);
+  transition: background 160ms;
+}
+
+.switch[aria-pressed="true"] .switch-lamp {
+  background: #e95349;
+  box-shadow:
+    inset var(--px) var(--px) 0 #ffd2bf,
+    0 calc(var(--px) * -1) 0 var(--ink),
+    0 var(--px) 0 var(--ink),
+    calc(var(--px) * -1) 0 0 var(--ink),
+    var(--px) 0 0 var(--ink);
+}
+
+.switch-name {
+  font: var(--type-medium) / var(--type-medium) var(--body);
+}
+
+.switch-delay {
+  color: var(--soft);
+  font: var(--type-small) / var(--type-small) var(--display);
+}
+
+/* ── Rack ───────────────────────────────────────────────────────────── */
+
+.rack canvas {
+  display: block;
+}
+
+/* ── Upgrades ───────────────────────────────────────────────────────── */
+
+.list {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-top: var(--px) solid var(--haze);
+  scrollbar-color: var(--dusk) transparent;
+  scrollbar-width: thin;
+}
+
+.row {
+  position: relative;
+  animation: row-in 520ms var(--spring) backwards;
+}
+
+@keyframes row-in {
+  from {
+    opacity: 0;
+    transform: translateY(-20px);
+  }
+}
+
+/* Dotted, one art pixel on and one off. */
+.row::after {
+  content: "";
+  position: absolute;
+  right: var(--pad);
+  bottom: 0;
+  left: var(--pad);
+  height: var(--px);
+  background: repeating-linear-gradient(to right, var(--dusk) 0 var(--px), transparent 0 calc(var(--px) * 2));
+}
+
+.row-button,
+.row-hidden {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 11px;
+  padding: 9px var(--pad) 12px;
+  text-align: left;
+}
+
+.row-button:not([aria-disabled="true"]) {
+  cursor: pointer;
+}
+
+.row-button:not([aria-disabled="true"]):hover {
+  background: conic-gradient(var(--haze) 25%, transparent 0) 0 0 / calc(var(--px) * 2) calc(var(--px) * 2);
+}
+
+.row-button:focus-visible {
+  outline-offset: calc(var(--px) * -1);
+}
+
+.icon {
+  display: block;
+  flex: none;
+}
+
+.row-text {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+}
+
+.row-name {
+  font: var(--type-medium) / 24px var(--body);
+  white-space: nowrap;
+}
+
+.row-change {
+  color: var(--soft);
+  line-height: 19px;
+}
+
+.row-change .will {
+  color: var(--ink);
+}
+
+.glyph-arrow {
+  display: inline;
+  margin: 0 5px 2px;
+}
+
+.row-hidden .row-name {
+  color: var(--soft);
+}
+
+/* One notch per level. The gaps are painted on top: a mask would do it too, but every masked
+   element makes the browser draw in an extra pass, in every single frame. */
+.ladder {
+  --step: calc(var(--notch) + 2px);
+  position: relative;
+  width: calc(var(--notches) * var(--step));
+  height: 5px;
+  margin-top: 5px;
+  background: var(--haze);
+}
+
+.ladder::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(to right, transparent 0 var(--notch), var(--shade) 0 var(--step));
+}
+
+.ladder span {
+  display: block;
+  width: calc(var(--level) * var(--step));
+  height: 100%;
+  background: var(--ink);
+  transition: width 500ms var(--spring);
+}
+
+/* One notch per die, in the colour of what it's made of. */
+.meter {
+  display: flex;
+  gap: 2px;
+  height: 5px;
+  margin-top: 5px;
+}
+
+.meter span {
+  width: var(--notch);
+  border-bottom: 2px solid;
+  transition: background 300ms;
+}
+
+/* A slot in the page that fills as you save up, then pops out to be pressed. */
+.tag {
+  --lift: 0px;
+  position: relative;
+  display: grid;
+  min-width: 57px;
+  height: 33px;
+  flex: none;
+  place-items: center;
+  padding: 0 9px;
+  color: var(--soft);
+  font: var(--type-medium) / 1 var(--body);
+  background:
+    linear-gradient(var(--bone-mid) 0 0) 0 0 / calc(var(--saved) * 100%) 100% no-repeat,
+    var(--haze);
+  box-shadow:
+    inset 0 var(--px) 0 rgb(43 29 46 / 0.12),
+    0 calc(var(--px) * -1) 0 var(--dusk),
+    0 var(--px) 0 var(--dusk),
+    calc(var(--px) * -1) 0 0 var(--dusk),
+    var(--px) 0 0 var(--dusk);
+  transition:
+    --lift 480ms var(--spring),
+    background-size 500ms ease-out;
+}
+
+.tag[data-state="ready"] {
+  --lift: calc(var(--px) * 2);
+  color: var(--ink);
+}
+
+.tag[data-state="done"] {
+  background: none;
+  box-shadow: none;
+}
+
+.row-button:not([aria-disabled="true"]):hover .tag {
+  --lift: calc(var(--px) * 2.7);
+}
+
+.row-button:not([aria-disabled="true"]):active .tag {
+  --lift: 0px;
+  transition: --lift 60ms ease-out;
+}
+
+/* ── Foot ───────────────────────────────────────────────────────────── */
+
+.foot {
+  display: grid;
+  gap: 16px;
+  padding: 18px var(--pad) 22px;
+  color: var(--soft);
+}
+
+.records {
+  display: flex;
+  gap: 24px;
+}
+
+.records dd {
+  color: var(--ink);
+  font: var(--type-medium) / 24px var(--body);
+}
+
+.handling {
+  display: grid;
+  gap: 14px;
+}
+
+.handling p {
+  text-wrap: pretty;
+}
+
+.handling-touch {
+  display: none;
+}
+
+.keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+}
+
+.keys div {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.keys dt {
+  --px: 2px;
+  --lift: 2px;
+  padding: 1px 7px 0;
+  color: var(--ink);
+}
+
+@media (hover: none), (pointer: coarse) {
+  .handling-mouse,
+  .keys {
+    display: none;
+  }
+
+  .handling-touch {
+    display: block;
+  }
+}
+
+.text-button {
+  min-height: 44px;
+  justify-self: start;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: var(--dusk);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.text-button:hover,
+.text-button[data-sure] {
+  color: var(--red);
+  text-decoration-color: currentColor;
+}
+
+/* ── Upright phones: the table on top, everything else within thumb reach ── */
+
+@media (max-width: 719px) and (orientation: portrait) {
+  .game {
+    grid-template: minmax(0, 1fr) min(54%, 480px) / minmax(0, 1fr);
+  }
+
+  .panel {
+    padding: calc(var(--px) * 5) 0 0;
+    background:
+      linear-gradient(
+          to bottom,
+          var(--ink) 0 var(--px),
+          var(--bone-light) 0 calc(var(--px) * 2),
+          var(--bone) 0 calc(var(--px) * 3),
+          var(--bone-side) 0 calc(var(--px) * 4),
+          var(--ink) 0
+        )
+        0 0 / 100% calc(var(--px) * 5) no-repeat,
+      var(--shade);
+  }
+
+  .console {
+    grid-template-columns: minmax(0, 1fr) calc(var(--px) * 66);
+    gap: 10px;
+    padding: 10px var(--pad) 6px;
+  }
+
+  .score {
+    min-height: 112px;
+    padding: 8px 10px 0;
+  }
+
+  .score-sound {
+    width: 44px;
+    height: 44px;
+  }
+
+  .score-line {
+    gap: 7px;
+  }
+
+  .score-unit {
+    font: var(--type-small) / 1 var(--display);
+  }
+
+  /* Smaller lettering on the button, so it fits its shorter height. */
+  .roll-word {
+    font-size: calc(var(--px) * 12);
+    line-height: calc(var(--px) * 12);
+  }
+
+  .roll-caption {
+    font-size: calc(var(--px) * 7.5);
+    line-height: calc(var(--px) * 9);
+  }
+
+  .actions {
+    flex-direction: column;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .roll {
+    width: 100%;
+    flex: none;
+  }
+
+  .switch {
+    width: 100%;
+    height: 44px;
+  }
+
+  .switch-cap {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .switch-lamp {
+    margin: 0;
+  }
+
+  .rack {
+    grid-column: 1 / -1;
+  }
+
+  .row-button,
+  .row-hidden {
+    padding-block: 8px 10px;
+  }
+}
+
+/* ── Phones on their side: keep the essentials, leave room for the list ── */
+
+@media (max-height: 520px) and (orientation: landscape) {
+  .game {
+    grid-template-columns: minmax(0, 1fr) min(312px, 48%);
+  }
+
+  .console {
+    gap: 8px;
+    padding: 10px var(--pad) 8px;
+  }
+
+  .score {
+    min-height: 72px;
+    padding: 7px 10px 0;
+  }
+
+  .score-message {
+    overflow: hidden;
+    margin-top: 0;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .switch-delay,
+  .rack {
+    display: none;
+  }
+}
+
+/* Short screens: the Roll button shrinks to its lettering, so the caption stays inside it. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .roll-word {
+    font-size: calc(var(--px) * 12);
+    line-height: calc(var(--px) * 12);
+  }
+
+  .roll-caption {
+    font-size: calc(var(--px) * 7.5);
+    line-height: calc(var(--px) * 9);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row,
+  .roll-caption {
+    animation: none;
+  }
+
+  .switch,
+  .tag,
+  .ladder span {
+    transition: none;
+  }
+}

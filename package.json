@@ -4,6 +4,8 @@
   "sideEffects": false,
   "type": "module",
   "scripts": {
+    "build:game": "bun scripts/build-game.ts",
+    "prebuild": "bun run build:game",
     "dev": "vite dev",
     "build": "vite build",
     "build:dev": "vite build --mode development",
@@ -19,6 +21,8 @@
     "cross-spawn": "7.1.2"
   },
   "dependencies": {
+    "@fontsource/jersey-10": "5.3.1",
+    "@fontsource/jersey-15": "5.3.1",
     "@hookform/resolvers": "^5.2.2",
     "@radix-ui/react-accordion": "^1.2.12",
     "@radix-ui/react-alert-dialog": "^1.1.15",
@@ -67,6 +71,7 @@
     "sonner": "^2.0.7",
     "tailwind-merge": "^3.5.0",
     "tailwindcss": "^4.3.5",
+    "three": "0.188.0",
     "tw-animate-css": "^1.3.4",
     "vaul": "^1.1.2",
     "vite-tsconfig-paths": "^6.0.2",
@@ -95,6 +100,7 @@
     "typescript": "^5.8.3",
     "typescript-eslint": "^8.73.0",
     "vite": "8.1.7",
+    "vite-plugin-singlefile": "2.3.0",
     "vitest": "^4.1.12"
   }
 }
